@@ -48,3 +48,15 @@ CREATE INDEX IF NOT EXISTS idx_satellite_type ON satellite(satellite_type);
 CREATE INDEX IF NOT EXISTS idx_satellite_constellation ON satellite(constellation_id);
 CREATE INDEX IF NOT EXISTS idx_satellite_active ON satellite(state_is_active);
 CREATE INDEX IF NOT EXISTS idx_constellation_name ON satellite_constellation(name);
+
+CREATE TABLE IF NOT EXISTS outbox (
+                                      id UUID PRIMARY KEY,
+                                      aggregate_id BIGINT,
+                                      event_type VARCHAR(50),
+    payload TEXT,
+    created_at TIMESTAMP,
+    status VARCHAR(20)
+    );
+
+CREATE INDEX IF NOT EXISTS idx_outbox_status ON outbox(status);
+CREATE INDEX IF NOT EXISTS idx_outbox_created_at ON outbox(created_at);

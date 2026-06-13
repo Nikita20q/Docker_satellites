@@ -10,6 +10,8 @@ import seminars.factory.SatelliteFactory;
 import seminars.kafka.KafkaService;
 import seminars.kafka.KafkaUtils;
 import seminars.kafka.SatelliteEvent;
+import seminars.kafka.outbox.OutboxEvent;
+import seminars.kafka.outbox.OutboxService;
 import seminars.params.SatelliteParam;
 import seminars.repository.SatelliteRepository;
 
@@ -24,7 +26,7 @@ public class SatelliteService {
 
     private final List<SatelliteFactory> factories;
     private final SatelliteRepository satelliteRepository;
-    private final KafkaService kafkaService;
+    private final OutboxService outboxService;
 
     public Satellite createSatellite(SatelliteParam param) throws SpaceOperationException {
         SatelliteFactory factory = factories.stream()
@@ -34,9 +36,9 @@ public class SatelliteService {
 
         Satellite satellite = factory.createSatelliteWithParameter(param);
         Satellite satelliteCreated = satelliteRepository.save(satellite);
-        kafkaService.sendToKafkaSatellite(
-                SATELLITE_EVENT_TOPIC,
-                KafkaUtils.createSatelliteEvent(satelliteCreated, SatelliteEvent.EventType.CREATED)
+        outboxService.publishToOutbox(
+                satelliteCreated.getId(),
+                KafkaUtils.createEvent(satelliteCreated, SatelliteEvent.EventType.CREATED)
         );
         return satelliteCreated;
     }
@@ -62,9 +64,9 @@ public class SatelliteService {
     public void deleteSatelliteById(Long id) {
         Satellite satellite = satelliteRepository.findById(id).orElseThrow(() -> new RuntimeException("Спутник с id=" + id + " не найден"));
         satelliteRepository.deleteById(id);
-        kafkaService.sendToKafkaSatellite(
-                SATELLITE_EVENT_TOPIC,
-                KafkaUtils.createSatelliteEvent(satellite, SatelliteEvent.EventType.DELETED)
+        outboxService.publishToOutbox(
+                id,
+                KafkaUtils.createEvent(satellite, SatelliteEvent.EventType.DELETED)
         );
     }
 }
